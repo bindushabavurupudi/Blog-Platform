@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple Blog - Create Post</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+
+  <div class="container">
+
+    <header>
+      <h1>Simple Blog Platform</h1>
+    </header>
+
+    <section class="auth-section" id="registerSection">
+      <h2>Create Account</h2>
+      <input id="regUsername" placeholder="Username" autocomplete="off" />
+      <input id="regPassword" type="password" placeholder="Password" autocomplete="new-password" />
+      <button id="registerBtn">Register</button>
+      <p class="message" id="regMsg"></p>
+    </section>
+
+    <section class="auth-section" id="loginSection">
+      <h2>Login</h2>
+      <input id="loginUsername" placeholder="Username" autocomplete="off" />
+      <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="loginBtn">Login</button>
+      <p class="message" id="loginMsg"></p>
+    </section>
+
+    <section id="postSection" class="hidden">
+      <div class="welcome">
+        <h2>Welcome, <span id="userDisplay"></span>!</h2>
+        <button id="logoutBtn" class="logout-btn">Logout</button>
+        <button id="profileBtn" class="profile-btn" onclick="window.location.href='profile.html'">Profile</button>
+      </div>
+
+      <div class="create-post">
+        <h2>Create Post</h2>
+        <input id="postTitle" placeholder="Post Title" />
+        <textarea id="postContent" placeholder="Write your post here..."></textarea>
+        <button id="createPostBtn">Publish</button>
+        <p class="message" id="postMsg"></p>
+        <button id="viewPostsBtn" class="view-posts-btn">View All Posts</button>
+      </div>
+      <script>
+        document.addEventListener('DOMContentLoaded', function () {
+          var viewBtn = document.getElementById('viewPostsBtn');
+          if (viewBtn) {
+            viewBtn.addEventListener('click', function () {
+              window.location.href = 'posts.html';
+            });
+          }
+        });
+      </script>
+
+    </section>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+
+</html>

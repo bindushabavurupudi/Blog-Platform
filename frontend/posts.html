@@ -1,0 +1,159 @@
+<style>
+  .delete-post-btn {
+    background: #e74c3c;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 0.3em 0.8em;
+    cursor: pointer;
+    position: absolute;
+    top: 1em;
+    right: 1em;
+    font-weight: bold;
+    transition: background 0.2s;
+  }
+
+  .delete-post-btn:hover {
+    background: #c0392b;
+  }
+
+  .post {
+    position: relative;
+  }
+</style>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple Blog - All Posts</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+
+  <div class="container">
+
+    <header>
+      <h1>All Blog Posts</h1>
+      <button id="backBtn" class="back-btn">Create New Post</button>
+    </header>
+
+    <div id="posts" class="posts-section">
+      Loading posts...
+    </div>
+
+  </div>
+
+  <script>
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"]'/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[m]);
+    }
+
+    function parseUTCDate(dateStr) {
+      if (!dateStr) return null;
+      const [datePart, timePart] = dateStr.split(' ');
+      if (!datePart || !timePart) return null;
+      const [year, month, day] = datePart.split('-').map(Number);
+      const [hour, minute, second] = timePart.split(':').map(Number);
+      return new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+    }
+
+    function formatDateTime(dateStr) {
+      const date = parseUTCDate(dateStr);
+      if (!date || isNaN(date.getTime())) return dateStr || '';
+      return date.toLocaleString();
+    }
+
+    function loadPosts() {
+      const postsDiv = document.getElementById('posts');
+      fetch('http://localhost:5000/posts')
+        .then(res => res.json())
+        .then(posts => {
+          if (!Array.isArray(posts) || posts.length === 0) {
+            postsDiv.innerHTML = '<p>No posts yet.</p>';
+            return;
+          }
+          postsDiv.innerHTML = '';
+          posts.forEach(post => {
+            const postEl = document.createElement('div');
+            postEl.className = 'post';
+            let deleteBtnHTML = '';
+            try {
+              const storedUser = localStorage.getItem('loggedInUser');
+              if (storedUser) {
+                const user = JSON.parse(storedUser);
+                if (user.username === post.username) {
+                  deleteBtnHTML = `<button class="delete-post-btn" data-id="${post.id}">Delete</button>`;
+                }
+              }
+            } catch (e) {/* ignore */ }
+            let likeBtnHTML = `<button class="like-post-btn" data-id="${post.id}">Like</button> <span class="like-count" id="like-count-${post.id}">${post.likes || 0}</span> Likes`;
+            postEl.innerHTML = `
+                  <h3>${escapeHTML(post.title)}</h3>
+                  <small>By <b>${escapeHTML(post.username)}</b> on ${formatDateTime(post.created_at)}</small>
+                  <p>${escapeHTML(post.content)}</p>
+                  ${likeBtnHTML}
+                  ${deleteBtnHTML}
+                `;
+            // Like button event
+            postEl.querySelector('.like-post-btn').addEventListener('click', function () {
+              fetch(`http://localhost:5000/posts/${post.id}/like`, { method: 'POST' })
+                .then(res => res.json())
+                .then(() => {
+                  const countSpan = document.getElementById(`like-count-${post.id}`);
+                  countSpan.textContent = parseInt(countSpan.textContent) + 1;
+                });
+            });
+            if (deleteBtnHTML) {
+              postEl.querySelector('.delete-post-btn').addEventListener('click', function () {
+                if (confirm('Are you sure you want to delete this post?')) {
+                  const storedUser = localStorage.getItem('loggedInUser');
+                  if (!storedUser) return alert('Not logged in.');
+                  const user = JSON.parse(storedUser);
+                  fetch(`http://localhost:5000/posts/${post.id}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: user.userId })
+                  })
+                    .then(res => res.json())
+                    .then(data => {
+                      if (data.message && data.message.toLowerCase().includes('deleted')) {
+                        loadPosts();
+                      } else {
+                        alert(data.message || 'Error deleting post');
+                      }
+                    })
+                    .catch(() => {
+                      alert('Error connecting to server.');
+                    });
+                }
+              });
+            }
+            postsDiv.appendChild(postEl);
+          });
+        })
+        .catch(() => {
+          postsDiv.innerHTML = '<p>Failed to load posts.</p>';
+        });
+    }
+
+    document.getElementById('backBtn').addEventListener('click', () => {
+      window.location.href = 'index.html';
+    });
+
+    loadPosts();
+  </script>
+
+</body>
+
+</html>
